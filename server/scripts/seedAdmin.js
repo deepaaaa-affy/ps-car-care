@@ -1,7 +1,6 @@
 // Creates the FIRST admin (the owner) from ADMIN_EMAIL and ADMIN_PASSWORD in .env. Run once.
 // The owner then logs in on the normal /login page and invites other staff from the admin panel.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
-require('dns').setServers(['8.8.8.8', '1.1.1.1']);
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');

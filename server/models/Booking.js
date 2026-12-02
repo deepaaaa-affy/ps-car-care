@@ -8,7 +8,8 @@ const bookingSchema = new mongoose.Schema(
     vehicleSize: { type: String, enum: ['small', 'sedan', 'large'], required: true },
     date: { type: String, required: true }, // YYYY-MM-DD, business local date
     slot: { type: String, required: true }, // e.g. 09:00
-    price: { type: Number, required: true },
+    price: { type: Number, required: true }, // lowest estimate
+    maxPrice: Number, // highest estimate, when the service has a price range
     status: { type: String, enum: STATUSES, default: 'pending' },
     photos: [String], // damage photos (V2)
     phone: String,

@@ -6,21 +6,23 @@ import Services from './Services';
 import About from './About';
 import Gallery from './Gallery';
 import Contact from './Contact';
+import Reviews from './Reviews';
+import Faq from './Faq';
 
 const FINISHES = [
-  ['Ivory', '#efe3c4', 'Pearl and clearcoat finish'],
-  ['Racing green', '#2f5d46', 'Full respray or panel paint'],
-  ['Oxblood', '#7a2e2a', 'Colour-matched touch-up'],
-  ['Sky blue', '#6c9bb0', 'Deep gloss polish'],
-  ['Mustard', '#d9a441', 'Custom colour paint'],
+  ['Ivory', '#efe3c4', 'Clear PPF that keeps the paint like new'],
+  ['Racing green', '#2f5d46', 'Deep gloss polish'],
+  ['Oxblood', '#7a2e2a', 'Smart repair for chips and scuffs'],
+  ['Sky blue', '#6c9bb0', 'Polish that brings back the shine'],
+  ['Mustard', '#d9a441', 'Window tint to keep the cabin cool'],
   ['Charcoal', '#3a3632', 'PPF in satin or gloss'],
 ];
 
 const HIGHLIGHTS = [
-  ['Car wash and detailing', 'Hand wash, interior vacuum and a full detail for that showroom feel.'],
-  ['Interior and exterior cleaning', 'Deep clean of seats, carpets, glass and paintwork.'],
-  ['Paint protection and waxing', 'Wax, polish and PPF to keep the finish protected.'],
-  ['General car care and maintenance', 'Paint touch-ups, scratch repair and window tinting.'],
+  ['Paint protection film (PPF)', 'Clear, self-healing film that stops stone chips and scratches.'],
+  ['Window tinting', 'Heat and UV-rejecting film, fitted clean within NSW legal limits.'],
+  ['Car polish', 'Machine polish that removes dullness and swirls for a deep gloss.'],
+  ['Smart repair', 'Small dents, scuffs, chips and scratches fixed without a full respray.'],
 ];
 
 export default function Home() {
@@ -57,7 +59,7 @@ export default function Home() {
               </svg>
               <h1>Quality care for a smoother ride.</h1>
               <p className="lead">
-                Car wash, detailing, paint protection, polish, tint and more in Albury, NSW. Pick a finish on the poster, then book your slot online.
+                Paint protection film, window tinting, polish and smart repair in Albury, NSW. Pick a finish on the poster, then book your slot online.
               </p>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <Link className="btn" to="/book">Book an appointment</Link>
@@ -100,6 +102,8 @@ export default function Home() {
       <div id="services" className="band alt"><Reveal><Services /></Reveal></div>
       <div id="about" className="band"><Reveal><About /></Reveal></div>
       <div id="gallery" className="band alt"><Reveal><Gallery /></Reveal></div>
+      <div id="reviews" className="band"><Reveal><Reviews /></Reveal></div>
+      <div id="faq" className="band alt"><Reveal><Faq /></Reveal></div>
       <div id="contact" className="band"><Reveal><Contact /></Reveal></div>
     </>
   );

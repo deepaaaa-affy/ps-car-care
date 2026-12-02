@@ -8,6 +8,7 @@ const Booking = require('../models/Booking');
 const Service = require('../models/Service');
 const { customerOnly } = require('../middleware/auth');
 const { SLOTS, SIZES, DEPOSIT_RATE, DEPOSITS_ENABLED, TIMEZONE } = require('../config');
+const { auMobile } = require('../utils/phone');
 
 const dir = path.join(__dirname, '..', 'uploads');
 fs.mkdirSync(dir, { recursive: true });
@@ -47,11 +48,14 @@ router.post('/', customerOnly, upload.array('photos', 3), async (req, res) => {
   }
   const sms = req.body.smsReminder === 'true';
   const deposit = DEPOSITS_ENABLED && req.body.payDeposit === 'true';
-  if (sms && !/^[0-9+\s]{8,15}$/.test(phone || '')) {
+  const mobile = sms ? auMobile(phone) : null;
+  if (sms && !mobile) {
     dropFiles();
-    return res.status(400).json({ message: 'Enter a valid mobile number for SMS reminders' });
+    return res.status(400).json({ message: 'Enter a valid Australian mobile number for SMS reminders, like 0412 345 678' });
   }
-  const price = Math.round(service.basePrice * SIZES[vehicleSize]); // always calculated on the server
+  // Always taken from the server's service list. The range covers every car size; the final price is set at the shop.
+  const price = service.basePrice;
+  const maxPrice = service.maxPrice > price ? service.maxPrice : undefined;
   try {
     const booking = await Booking.create({
       user: req.user.id,
@@ -60,8 +64,9 @@ router.post('/', customerOnly, upload.array('photos', 3), async (req, res) => {
       date,
       slot,
       price,
+      maxPrice,
       smsReminder: sms,
-      phone: sms ? phone.trim() : undefined,
+      phone: mobile || undefined,
       photos: files.map((f) => f.filename),
       deposit: { requested: deposit, amount: deposit ? Math.round(price * DEPOSIT_RATE) : 0, paid: false },
     });

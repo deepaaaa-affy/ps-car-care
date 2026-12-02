@@ -4,6 +4,8 @@ export const SECTIONS = [
   ['services', 'Services', '/services'],
   ['about', 'About us', '/about'],
   ['gallery', 'Gallery', '/gallery'],
+  ['reviews', 'Reviews', '/reviews'],
+  ['faq', 'FAQ', '/faq'],
   ['contact', 'Contact', '/contact'],
 ];
 

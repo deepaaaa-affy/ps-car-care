@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, SIZES } from '../api';
+import { api, servicePrice, SIZES } from '../api';
 
 const STEPS = ['Service', 'Vehicle', 'Date and time', 'Confirm'];
 const ymd = (d) => d.toLocaleDateString('en-CA'); // YYYY-MM-DD
@@ -28,6 +28,7 @@ export default function Book() {
   const [photos, setPhotos] = useState([]);
   const [phone, setPhone] = useState('');
   const [sms, setSms] = useState(true);
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
@@ -50,8 +51,8 @@ export default function Book() {
   }, [date]);
 
   const service = services.find((s) => s._id === svc);
-  const mult = size ? SIZES.find((z) => z[0] === size)[2] : 1;
-  const price = service ? Math.round(service.basePrice * mult) : 0;
+  // Same rule as the server: 04xx xxx xxx or +61 4xx xxx xxx (spaces, dashes and brackets are fine)
+  const phoneBad = sms && !/^(?:\+?61|0)4\d{8}$/.test(phone.trim().replace(/[\s\-().]/g, ''));
   const canNext = [!!svc, !!size, !!slot, true][step];
 
   async function submit() {
@@ -115,6 +116,7 @@ export default function Book() {
             <h3>Booking requested</h3>
             <p style={{ margin: '0 0 12px' }}>
               Ref <b>PS-{done._id.slice(-6).toUpperCase()}</b> · {service?.name} · {done.date} at {done.slot}<br />
+              Estimate: <b>{service && servicePrice(service)}</b>. We confirm the final price after seeing your car.<br />
               Status: <b>Waiting for approval</b>. Follow progress under <Link to="/account">My bookings</Link>.<br />
               Payment is made at the shop.
             </p>
@@ -137,7 +139,7 @@ export default function Book() {
           <div className="opts">
             {services.map((s) => (
               <button key={s._id} className={'opt' + (svc === s._id ? ' sel' : '')} onClick={() => setSvc(s._id)}>
-                <b>{s.name}</b>from ${s.basePrice} · {s.duration}
+                <b>{s.name}</b>{servicePrice(s)} · {s.duration}
               </button>
             ))}
           </div>
@@ -145,9 +147,9 @@ export default function Book() {
 
         {step === 1 && (
           <div className="opts">
-            {SIZES.map(([k, label, m]) => (
+            {SIZES.map(([k, label]) => (
               <button key={k} className={'opt' + (size === k ? ' sel' : '')} onClick={() => setSize(k)}>
-                <b>{label}</b>Price x{m}
+                <b>{label}</b>
               </button>
             ))}
           </div>
@@ -186,8 +188,15 @@ export default function Book() {
               </div>
               <div>
                 <label>Mobile for SMS reminders
-                  <input className="f" type="tel" placeholder="04xx xxx xxx" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                  <input className="f" type="tel" inputMode="tel" autoComplete="tel" placeholder="04xx xxx xxx" maxLength={20}
+                    value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={() => setPhoneTouched(true)}
+                    aria-invalid={phoneBad && phoneTouched} aria-describedby="phone-help" />
                 </label>
+                <p id="phone-help" className={phoneBad && phoneTouched ? 'err' : 'small'} style={{ marginTop: -4 }}>
+                  {phoneBad && phoneTouched
+                    ? phone.trim() ? 'Enter an Australian mobile number, like 0412 345 678.' : 'Add your mobile number, or untick SMS reminders.'
+                    : 'Australian mobile numbers only (04… or +61 4…).'}
+                </p>
                 <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <input type="checkbox" checked={sms} onChange={(e) => setSms(e.target.checked)} /> Send me SMS reminders
                 </label>
@@ -206,9 +215,9 @@ export default function Book() {
           {step < 3 ? (
             <button className="btn" disabled={!canNext} onClick={() => goTo(step + 1)}>Next</button>
           ) : (
-            <button className="btn" disabled={busy} onClick={submit}>{busy ? 'Booking…' : 'Confirm booking'}</button>
+            <button className="btn" disabled={busy} onClick={() => (phoneBad ? setPhoneTouched(true) : submit())}>{busy ? 'Booking…' : 'Confirm booking'}</button>
           )}
-          <div className="quote">Estimate <b>${price}</b></div>
+          {service && <div className="quote">Estimate <b>{servicePrice(service)}</b></div>}
         </div>
       </div>
     </div></section>

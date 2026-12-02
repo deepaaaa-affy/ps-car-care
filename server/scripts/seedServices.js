@@ -1,28 +1,35 @@
-// Adds the starting service list (sample prices in AUD). Safe to run once on an empty database.
+// Sets the service list shown on the website (prices in AUD). Safe to run again at any time:
+// - services below are added, or updated to match (matched by name)
+// - every other service is hidden from the website. Old services are hidden, not deleted,
+//   so past bookings that used them still show their service name.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
-require('dns').setServers(['8.8.8.8', '1.1.1.1']);
 const mongoose = require('mongoose');
 const Service = require('../models/Service');
 
+// Same fix as server.js for PCs that can't look up "mongodb+srv://" addresses
+if (process.env.DNS_SERVERS) {
+  require('dns').setServers(process.env.DNS_SERVERS.split(',').map((s) => s.trim()).filter(Boolean));
+}
+
+// [name, description, lowest price, highest price, price note, usual time]
 const SERVICES = [
-  ['Car wash and detailing', 'Hand wash, vacuum and full detail.', 60, '2 hrs'],
-  ['Interior and exterior cleaning', 'Deep clean of seats, carpets, glass and paint.', 110, '3 hrs'],
-  ['Car polish', 'Machine polish for deep gloss.', 120, '3 hrs'],
-  ['Paint protection and waxing', 'Wax and sealant to protect the finish.', 90, '2 hrs'],
-  ['Paint and touch-up', 'Colour-matched panel and chip repair.', 180, '1 day'],
-  ['Scratch repair', 'Remove scuffs and deep scratches.', 90, '2 hrs'],
-  ['Window tinting', 'Heat and UV film, fitted clean.', 220, '3 hrs'],
-  ['Car PPF', 'Self-healing paint protection film.', 900, '1 day'],
-  ['General car care and maintenance', 'Checks and care to keep your car in shape.', 80, '1 hr'],
+  ['Car PPF', 'Self-healing paint protection film.', 2500, 5000, '', '1 day'],
+  ['Window tinting', 'Heat and UV film, fitted clean.', 500, 1000, '', '3 hrs'],
+  ['Car polish', 'Machine polish for deep gloss.', 1000, 1500, '', '3 hrs'],
+  ['Smart repair', 'Small dents, scuffs, chips and scratches fixed without a full respray.', 200, 1000, 'or depends on the damage', '2 hrs'],
 ];
 
 (async () => {
   await mongoose.connect(process.env.MONGO_URI);
-  if (await Service.countDocuments()) {
-    console.log('Services already exist. Nothing changed.');
-  } else {
-    await Service.insertMany(SERVICES.map(([name, description, basePrice, duration]) => ({ name, description, basePrice, duration })));
-    console.log(`Added ${SERVICES.length} services.`);
+  const names = SERVICES.map((s) => s[0]);
+  for (const [name, description, basePrice, maxPrice, priceNote, duration] of SERVICES) {
+    await Service.findOneAndUpdate(
+      { name },
+      { name, description, basePrice, maxPrice, priceNote, duration, active: true },
+      { upsert: true, runValidators: true }
+    );
   }
+  const hidden = await Service.updateMany({ name: { $nin: names }, active: true }, { active: false });
+  console.log(`Website now shows ${SERVICES.length} services. Hid ${hidden.modifiedCount} old service(s).`);
   await mongoose.disconnect();
 })();

@@ -6,6 +6,9 @@ const { adminOnly } = require('../middleware/auth');
 const User = require('../models/User');
 const Booking = require('../models/Booking');
 const Service = require('../models/Service');
+const GalleryItem = require('../models/GalleryItem');
+const multer = require('multer');
+const cloud = require('../utils/cloudinary');
 const { STATUSES } = require('../config');
 const { EMAIL, clean } = require('../utils/auth');
 const { sendInvite } = require('../utils/mailer');
@@ -46,9 +49,13 @@ router.post('/services', async (req, res) => {
   const name = clean(req.body.name, 80);
   const basePrice = Number(req.body.basePrice);
   if (!name || !(basePrice >= 0)) return res.status(400).json({ message: 'Name and price required' });
+  const maxPrice = Number(req.body.maxPrice) || undefined;
+  if (maxPrice !== undefined && !(maxPrice >= basePrice)) return res.status(400).json({ message: 'Max price must be at least the starting price' });
   const s = await Service.create({
     name,
     basePrice,
+    maxPrice,
+    priceNote: clean(req.body.priceNote, 60),
     description: clean(req.body.description, 300),
     duration: clean(req.body.duration, 20) || '2 hrs',
   });
@@ -63,12 +70,51 @@ router.patch('/services/:id', async (req, res) => {
     if (!(p >= 0)) return res.status(400).json({ message: 'Invalid price' });
     s.basePrice = p;
   }
+  if (req.body.maxPrice !== undefined) {
+    // Empty clears the range and shows a single "from" price
+    const m = req.body.maxPrice === '' || req.body.maxPrice === null ? undefined : Number(req.body.maxPrice);
+    if (m !== undefined && !(m >= 0)) return res.status(400).json({ message: 'Invalid max price' });
+    s.maxPrice = m;
+  }
+  if (s.maxPrice !== undefined && s.maxPrice < s.basePrice) return res.status(400).json({ message: 'Max price must be at least the starting price' });
+  if (req.body.priceNote !== undefined) s.priceNote = clean(req.body.priceNote, 60);
   if (req.body.name !== undefined) s.name = clean(req.body.name, 80) || s.name;
   if (req.body.description !== undefined) s.description = clean(req.body.description, 300);
   if (req.body.duration !== undefined) s.duration = clean(req.body.duration, 20) || s.duration;
   if (typeof req.body.active === 'boolean') s.active = req.body.active;
   await s.save();
   res.json(s);
+});
+
+/* ---------- gallery: before/after photos (stored on Cloudinary) ---------- */
+const galleryUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 2 },
+  fileFilter: (req, f, cb) =>
+    ['image/jpeg', 'image/png', 'image/webp'].includes(f.mimetype)
+      ? cb(null, true)
+      : cb(Object.assign(new Error('Only JPG, PNG or WebP images'), { status: 400 })),
+}).fields([{ name: 'before', maxCount: 1 }, { name: 'after', maxCount: 1 }]);
+
+router.get('/gallery', async (req, res) => res.json(await GalleryItem.find().sort('-createdAt')));
+
+router.post('/gallery', galleryUpload, async (req, res) => {
+  if (!cloud.configured) {
+    return res.status(503).json({ message: 'Photo uploads are not set up yet. Add the Cloudinary settings on the server.' });
+  }
+  const before = req.files?.before?.[0];
+  const after = req.files?.after?.[0];
+  if (!before || !after) return res.status(400).json({ message: 'Choose both a before and an after photo' });
+  const [b, a] = await Promise.all([cloud.uploadImage(before), cloud.uploadImage(after)]);
+  const item = await GalleryItem.create({ title: clean(req.body.title, 80), before: b, after: a, uploadedBy: req.admin.id });
+  res.status(201).json(item);
+});
+
+router.delete('/gallery/:id', async (req, res) => {
+  const item = await GalleryItem.findByIdAndDelete(req.params.id);
+  if (!item) return res.status(404).json({ message: 'Photo not found' });
+  if (cloud.configured) await Promise.all([cloud.deleteImage(item.before.publicId), cloud.deleteImage(item.after.publicId)]);
+  res.json({ ok: true });
 });
 
 /* ---------- staff: any logged-in admin can invite other admins ---------- */

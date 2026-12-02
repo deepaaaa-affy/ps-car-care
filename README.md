@@ -46,7 +46,7 @@ Fill in `.env`:
 Then:
 
 ```bash
-npm run seed:services   # adds the 9 starting services
+npm run seed:services   # sets the 4 services and prices (safe to run again)
 npm run seed:admin      # creates the owner admin from ADMIN_EMAIL and ADMIN_PASSWORD
 npm run dev             # API on http://localhost:5000
 ```
@@ -72,6 +72,19 @@ Everyone uses the same page: `http://localhost:5173/login`, with email and passw
   the browser, so a customer can never open the admin area or its API.
 
 The owner logs in for the first time with `ADMIN_EMAIL` and `ADMIN_PASSWORD` (step 2).
+
+**Customers have three ways in** (all on the same login box; each creates the account if it's new):
+
+1. **Sign in / Sign up with Google.** Needs `GOOGLE_CLIENT_ID` in the server's `.env`
+   (Google Cloud Console > APIs & Services > Credentials > OAuth client ID, type *Web application*).
+   Under *Authorized JavaScript origins* add `http://localhost:5173` and your live site, e.g. `https://your-site.vercel.app`.
+   The button only appears once the ID is set. People without a Google account get a "Create one" link.
+2. **Email me a code.** A 6-digit code, valid 10 minutes, works once, 5 wrong tries and it stops working,
+   one new code per minute. Locally, without email settings, the code is printed in the API terminal.
+   On Render's free plan SMTP is blocked, so set `BREVO_API_KEY` and `MAIL_FROM` (a sender verified in Brevo).
+3. **Email + password**, as before.
+
+Staff (admins) can only use email + password. Google and email codes refuse admin emails.
 
 ## 4. Adding staff as admins
 
@@ -109,10 +122,25 @@ Admin panel > **Staff** > enter the person's name and email > **Invite as admin*
 - Add SMTP settings if you want invite emails sent automatically.
 - Uploaded photos are stored in `server/uploads`. On hosts with temporary disks (Render free tier), move them to Cloudinary or S3.
 
+## Website content: services, FAQ, reviews
+
+- **Service details** (the "Details" button on each service) and the **FAQ** text live in
+  `client/src/data/siteContent.js`. Edit the words there. Services are matched by words in their name.
+- Pictures are original illustrations (`client/src/components/Illustration.jsx`). To use a real photo,
+  put it in `client/public/img/` and add `photo: '/img/name.jpg'` to that service or question.
+- **Reviews** section, set in the server's `.env` (all optional):
+  - nothing: "Write a review" / "See our reviews" open a Google search for the shop
+  - `GOOGLE_PLACE_ID`: direct links to the shop's Google review form and reviews
+  - `GOOGLE_REVIEW_URL`: the owner's own link from Google Business Profile > *Ask for reviews* (most reliable)
+  - `GOOGLE_PLACES_API_KEY` (with the Place ID): live star rating and latest reviews. Needs a Google Cloud
+    billing account; the API asks Google at most every 6 hours, well inside the free monthly usage.
+- Customers see a "Rate us on Google" button on completed bookings in **My bookings**.
+  Every star rating goes to Google: Google doesn't allow sending only happy customers to review.
+
 ## Not built yet
 
 - Online deposit payments (Stripe). For now customers pay at the shop only; the deposit option is
   off (`DEPOSITS_ENABLED` in `server/config.js`, plus the payment choice in `client/src/pages/Book.jsx`).
 - Real SMS reminders (needs a provider such as Twilio). The reminder preference and mobile number are saved.
-- Admin upload for the before/after gallery (the gallery page uses placeholders).
+- (Done) Admin uploads before/after gallery photos to Cloudinary (Admin > Gallery).
 - Booking length (long jobs such as PPF, which takes 1 day, currently hold only one time slot).

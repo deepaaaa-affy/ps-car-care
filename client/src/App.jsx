@@ -7,6 +7,9 @@ import Services from './pages/Services';
 import About from './pages/About';
 import Gallery from './pages/Gallery';
 import Contact from './pages/Contact';
+import Privacy from './pages/Privacy';
+import Reviews from './pages/Reviews';
+import Faq from './pages/Faq';
 import AcceptInvite from './pages/AcceptInvite';
 import Book from './pages/Book';
 import Account from './pages/Account';
@@ -25,7 +28,10 @@ export default function App() {
           <Route path="services" element={<Services />} />
           <Route path="about" element={<About />} />
           <Route path="gallery" element={<Gallery />} />
+          <Route path="reviews" element={<Reviews />} />
+          <Route path="faq" element={<Faq />} />
           <Route path="contact" element={<Contact />} />
+          <Route path="privacy" element={<Privacy />} />
           <Route path="login" element={<Home />} />
           <Route path="signup" element={<Home />} />
           <Route path="accept-invite" element={<AcceptInvite />} />

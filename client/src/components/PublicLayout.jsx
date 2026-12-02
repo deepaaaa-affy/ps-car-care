@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { SECTIONS, headerOffset, scrollToId } from '../scroll';
 import Login from '../pages/Login';
-
-const on = ({ isActive }) => (isActive ? 'on' : '');
+import AccountMenu, { LoginToast } from './AccountMenu';
 
 export default function PublicLayout() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const navRef = useRef(null);
@@ -70,7 +69,6 @@ export default function PublicLayout() {
     if (r.left < n.left || r.right > n.right - 24) nav.scrollBy({ left: r.left - n.left - 12 });
   }, [current, pathname]);
 
-  const doLogout = async () => { await logout(); navigate('/'); };
   const accountLink = user?.role === 'admin' ? ['/admin', 'Admin'] : user ? ['/account', 'My bookings'] : null;
 
   return (
@@ -81,15 +79,10 @@ export default function PublicLayout() {
           <Link className="logo" to="/" onClick={goSection('home')}>PS <i>Car Care</i></Link>
           <nav aria-label="Main" ref={navRef}>
             {SECTIONS.map((s) => sectionLink(s))}
-            {accountLink && <NavLink to={accountLink[0]} className={on}>{accountLink[1]}</NavLink>}
           </nav>
           <div className="acts">
-            {user ? (
-              <button className="btn alt sm" onClick={doLogout}>Log out</button>
-            ) : (
-              <Link className="btn alt sm" to="/login">Log in</Link>
-            )}
             <Link className="btn sm" to="/book">Book now</Link>
+            {user ? <AccountMenu /> : <Link className="btn alt sm" to="/login">Log in</Link>}
           </div>
         </div>
       </header>
@@ -100,7 +93,7 @@ export default function PublicLayout() {
         <div className="wrap f-grid">
           <div className="f-brand">
             <Link className="logo" to="/" onClick={goSection('home')}>PS <i>Car Care</i></Link>
-            <p>Quality car wash, detailing, paint protection and tint in Albury, NSW. Every job booked into a real slot.</p>
+            <p>PPF, window tinting, polish and smart repair in Albury, NSW. Every job booked into a real slot.</p>
             <Link className="btn gold" to="/book">Book an appointment</Link>
           </div>
           <div>
@@ -129,13 +122,14 @@ export default function PublicLayout() {
           </div>
         </div>
         <div className="wrap f-bottom">
-          <span>© {new Date().getFullYear()} PS Car Care · Albury, NSW</span>
+          <span>© {new Date().getFullYear()} PS Car Care · Albury, NSW · <Link to="/privacy">Privacy policy</Link></span>
           <span className="f-tag">Clean cars, happy drives.</span>
           <button type="button" className="f-top" onClick={() => scrollToId('home')}>Back to top ↑</button>
         </div>
       </footer>
 
       {modal && <Login mode={modal} />}
+      <LoginToast />
     </>
   );
 }

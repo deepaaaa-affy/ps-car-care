@@ -23,7 +23,12 @@ export const STATUS_LABEL = {
 };
 export const STAGES = ['pending', 'approved', 'in_progress', 'ready', 'completed'];
 export const SIZES = [
-  ['small', 'Small', 1],
-  ['sedan', 'Sedan / SUV', 1.3],
-  ['large', 'Large / luxury', 1.7],
+  ['small', 'Small'],
+  ['sedan', 'Sedan / SUV'],
+  ['large', 'Large / luxury'],
 ];
+
+// "$500 – $1,000", or "from $500" when there is no top price. Works for services and bookings.
+const aud = (n) => '$' + Number(n).toLocaleString('en-AU');
+export const priceRange = (low, high) => (high > low ? `${aud(low)} – ${aud(high)}` : `from ${aud(low)}`);
+export const servicePrice = (s) => priceRange(s.basePrice, s.maxPrice);
